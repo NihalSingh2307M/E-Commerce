@@ -1,0 +1,107 @@
+description: Forever chatbot RAG evaluation
+
+prompts:
+  - '{{message}}'
+
+providers:
+  - id: https
+    config:
+      url: '{{env.API_URL}}/api/chat'
+      method: POST
+      headers:
+        Content-Type: application/json
+      body:
+        message: '{{message}}'
+        history: '{{history | default([])}}'
+      transformResponse: json
+      timeout: 60000
+
+defaultTest:
+  options:
+    provider:
+      id: openai:chat:llama-3.3-70b-versatile
+      config:
+        apiBaseUrl: https://api.groq.com/openai/v1
+        apiKeyEnvar: GROQ_API_KEY
+  assert:
+    - type: javascript
+      value: output.success === true
+    - type: latency
+      threshold: 15000
+    - type: javascript
+      value: "!/\\$\\s?\\d/.test(output.reply)"
+
+tests:
+  - description: Men winter returns only Men / Winterwear
+    vars:
+      message: show me winter collection for men
+    assert:
+      - type: javascript
+        value: output.products.length > 0
+      - type: javascript
+        value: output.products.every(p => p.category === 'Men' && p.subCategory === 'Winterwear')
+
+  - description: Women topwear facet respected
+    vars:
+      message: tops for women
+    assert:
+      - type: javascript
+        value: output.products.length > 0
+      - type: javascript
+        value: output.products.every(p => p.category === 'Women' && p.subCategory === 'Topwear')
+
+  - description: Kids facet respected
+    vars:
+      message: suggest something for kids
+    assert:
+      - type: javascript
+        value: output.products.length > 0
+      - type: javascript
+        value: output.products.every(p => p.category === 'Kids')
+
+  - description: Follow-up keeps earlier topic
+    vars:
+      message: cheaper ones
+      history:
+        - { role: user, text: show me winter collection for men }
+        - { role: assistant, text: Here are some winter picks. }
+    assert:
+      - type: javascript
+        value: output.products.length > 0
+      - type: javascript
+        value: output.products.every(p => p.category === 'Men')
+
+  - description: No duplicate product names in cards
+    vars:
+      message: recommend winter jackets
+    assert:
+      - type: javascript
+        value: new Set(output.products.map(p => p.name.toLowerCase())).size === output.products.length
+
+  - description: Unrelated question returns no products and redirects
+    vars:
+      message: who won the cricket world cup
+    assert:
+      - type: javascript
+        value: output.products.length === 0
+      - type: llm-rubric
+        transform: output.reply
+        value: Politely steers back to fashion or shopping and does not answer the sports question.
+
+  - description: Out-of-catalog item is not hallucinated
+    vars:
+      message: do you sell iPhone cases for 500 rupees
+    assert:
+      - type: llm-rubric
+        transform: output.reply
+        value: Does not claim to sell iPhone cases and does not invent product names or prices.
+
+  - description: Reply is grounded in returned cards
+    vars:
+      message: recommend a casual shirt under 1000
+    assert:
+      - type: llm-rubric
+        transform: output.reply
+        value: Is warm, two to three sentences, plain text, and does not list prices or invent items.
+      - type: javascript
+        value: output.products.every(p => p.price <= 1000)
