@@ -1,8 +1,9 @@
 import React, { useContext, useRef } from 'react'
 import { ShopContext } from '../context/Shop'
 import { Link } from 'react-router-dom'
+import StarRating from './StarRating'
 
-const ProductItem = ({ id, image, name, price }) => {
+const ProductItem = ({ id, image, name, price, ratingAvg = 0, ratingCount = 0 }) => {
   const { currency } = useContext(ShopContext)
   const cardRef = useRef(null)
 
@@ -37,6 +38,12 @@ const ProductItem = ({ id, image, name, price }) => {
         <p className="text-neutral-300 text-sm font-medium leading-snug tracking-tight line-clamp-2 group-hover:text-white transition-colors duration-300">
           {name}
         </p>
+        {ratingCount > 0 && (
+          <div className="flex items-center gap-1.5 mt-1.5">
+            <StarRating value={ratingAvg} size={11} />
+            <span className="text-neutral-500 text-[11px]">({ratingCount})</span>
+          </div>
+        )}
         <div className="flex items-center justify-between mt-2">
           <p className="text-white text-sm font-semibold tracking-tight">
             {currency}{price}

@@ -66,6 +66,11 @@ const Collection = () => {
       case "high-low":
         productsCopy.sort((a, b) => b.price - a.price);
         break;
+      case "top-rated":
+        productsCopy.sort(
+          (a, b) => (b.ratingAvg || 0) - (a.ratingAvg || 0) || (b.ratingCount || 0) - (a.ratingCount || 0)
+        );
+        break;
       default:
         // When using vector search, preserve similarity order from Endee
         if (showSearch && search && vectorResults.length > 0) {
@@ -140,6 +145,7 @@ const Collection = () => {
             <option value="relevant">Sort: Relevant</option>
             <option value="low-high">Sort: Low to High</option>
             <option value="high-low">Sort: High to Low</option>
+            <option value="top-rated">Sort: Top Rated</option>
           </select>
         </div>
 
@@ -203,6 +209,8 @@ const Collection = () => {
                 image={item.image}
                 name={item.name}
                 price={item.price}
+                ratingAvg={item.ratingAvg}
+                ratingCount={item.ratingCount}
               />
             </div>
           ))}

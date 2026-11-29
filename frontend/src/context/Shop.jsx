@@ -167,7 +167,8 @@ const ShopContextProvider = (props) => {
         navigate,
         backendUrl,
         setToken,
-        token
+        token,
+        getProductData
     };
 
     return (

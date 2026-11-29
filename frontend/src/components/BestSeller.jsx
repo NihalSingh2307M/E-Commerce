@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from 'react'
 import { ShopContext } from '../context/Shop'
-import ProductItem from './ProductItem'
+import { MorphCard } from './ProductMorph'
+import { useProductMorph } from '../hooks/useProductMorph'
 import Title from './Title'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -9,6 +10,7 @@ gsap.registerPlugin(ScrollTrigger)
 
 const BestSeller = () => {
     const { products } = useContext(ShopContext)
+    const { open, activeId, panelNode } = useProductMorph()
     const [bestSeller, setBestSeller] = useState([])
 
     const sectionRef = useRef(null)
@@ -23,8 +25,8 @@ const BestSeller = () => {
     const rankRefs = useRef([])
 
     useEffect(() => {
-    const filtered = products.filter(p => p.bestseller)
-    setBestSeller(filtered.length > 0 ? filtered.slice(0, 8) : products.slice(0, 8))
+        const filtered = products.filter(p => p.bestseller)
+        setBestSeller(filtered.length > 0 ? filtered.slice(0, 8) : products.slice(0, 8))
     }, [products])
 
     useEffect(() => {
@@ -323,10 +325,12 @@ const BestSeller = () => {
                             #{index + 1}
                         </span>
 
-                        <ProductItem id={item._id} image={item.image} name={item.name} price={item.price} />
+                        <MorphCard item={item} hidden={activeId === item._id} onOpen={open} />
                     </div>
                 ))}
             </div>
+
+            {panelNode}
         </div>
     )
 }

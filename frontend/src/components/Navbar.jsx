@@ -1,19 +1,26 @@
-import React, { useContext, useState, useLayoutEffect, useRef } from 'react'
-import { assets } from '../assets/frontend_assets/assets'
+import { useContext, useEffect, useRef, useState } from 'react'
 import { NavLink, Link, useLocation } from 'react-router-dom'
-import { ShopContext } from '../context/Shop'
 import { gsap } from 'gsap'
+import { assets } from '../assets/frontend_assets/assets'
+import { ShopContext } from '../context/Shop'
+
+const LINKS = [
+  { label: 'Home', to: '/' },
+  { label: 'Collection', to: '/collection' },
+  { label: 'About', to: '/about' },
+  { label: 'Contact', to: '/contact' },
+]
+
+const iconBtn = 'relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-white/10 transition-colors'
+const iconImg = 'w-4 brightness-0 invert opacity-80'
 
 const Navbar = () => {
-  const [visible, setVisible] = useState(false)
   const [profileDropdown, setProfileDropdown] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
   const closeTimerRef = useRef(null)
+  const navRef = useRef(null)
 
-  const logoRef = useRef(null)
-  const navLinksRef = useRef(null)
-  const iconsRef = useRef(null)
-  const navbarRef = useRef(null)
+  const location = useLocation()
+  const { setShowSearch, getCartCount, navigate, token, setToken, setCartItems } = useContext(ShopContext)
 
   const openDropdown = () => {
     if (closeTimerRef.current) clearTimeout(closeTimerRef.current)
@@ -24,11 +31,6 @@ const Navbar = () => {
     closeTimerRef.current = setTimeout(() => setProfileDropdown(false), 250)
   }
 
-  const location = useLocation()
-  const isHome = location.pathname === '/' || location.pathname === '/home'
-
-  const { setShowSearch, getCartCount, navigate, token, setToken, setCartItems } = useContext(ShopContext)
-
   const logout = () => {
     navigate('/login')
     localStorage.removeItem('token')
@@ -37,145 +39,111 @@ const Navbar = () => {
     setProfileDropdown(false)
   }
 
-  useLayoutEffect(() => {
+  useEffect(() => {
     const ctx = gsap.context(() => {
-      const tl = gsap.timeline({ delay: 0.1 })
-      tl.from(logoRef.current, { opacity: 0, y: -20 })
-        .from(navLinksRef.current.children, { opacity: 0, y: -12, stagger: 0.08 }, '-=0.3')
-        .from(iconsRef.current.children, { opacity: 0, y: -10, stagger: 0.07 }, '-=0.25')
-    }, navbarRef)
+      const play = () => gsap.from(navRef.current, { y: 90, opacity: 0, duration: 0.9, ease: 'power3.out', delay: 0.1 })
+      if (window.__appReady) play()
+      else window.addEventListener('app:ready', play, { once: true })
+    }, navRef)
     return () => ctx.revert()
   }, [])
 
-  useLayoutEffect(() => {
-    const handleScroll = () => setScrolled(window.scrollY > 60)
-    window.addEventListener('scroll', handleScroll)
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  const navBg = isHome
-    ? scrolled
-      ? 'bg-charcoal/95 backdrop-blur-md border-b border-white/10 shadow-lg'
-      : 'bg-transparent border-b border-transparent'
-    : scrolled
-      ? 'bg-ivory/95 backdrop-blur-sm border-b border-ivory-border shadow-sm'
-      : 'bg-ivory border-b border-ivory-border'
-
-  const textColor = isHome && !scrolled ? 'text-white/90' : 'text-charcoal-mid'
-  const activeColor = 'bg-gold'
-  const iconFilter = isHome && !scrolled ? 'brightness-0 invert opacity-80' : 'opacity-70'
-  const hoverText = isHome && !scrolled ? 'hover:text-gold' : 'hover:text-charcoal'
-
   return (
-    <>
-      <div
-        ref={navbarRef}
-        className={`flex items-center justify-between py-4 sm:py-5 font-medium
-        ${isHome ? 'fixed top-0 left-0 right-0 z-50 px-4 sm:px-[5vw] md:px-[7vw] lg:px-[9vw]' : 'relative z-50 mb-3'}
-        transition-all duration-300 ${navBg}`}
-      >
-
-        {/* Logo */}
-        <Link to='/' ref={logoRef} className='flex items-center gap-2.5'>
-          {isHome && !scrolled ? (
-            <div className='flex items-center gap-2'>
-              <div className='w-8 h-8 bg-gold flex items-center justify-center'>
-                <span className='playfair text-charcoal text-sm font-bold'>F</span>
-              </div>
-              <span className='playfair text-white text-lg font-medium tracking-wide'>Forever</span>
-            </div>
-          ) : (
-            <img src={assets.logo} className='w-32 sm:w-36' alt='logo' />
-          )}
-        </Link>
-
-        {/* Links */}
-        <ul ref={navLinksRef} className={`hidden sm:flex gap-8 text-sm jost ${textColor}`}>
-          {['home', 'collection', 'about', 'contact'].map((route) => (
-            <NavLink
-              key={route}
-              to={`/${route}`}
-              className={`flex flex-col items-center gap-1 uppercase tracking-[0.2em] text-[11px] font-medium ${hoverText}`}
-            >
-              {({ isActive }) => (
-                <>
-                  <p>{route}</p>
-                  <span className={`w-1 h-1 rounded-full ${activeColor} ${isActive ? 'opacity-100 scale-100' : 'opacity-0 scale-0'}`} />
-                </>
-              )}
-            </NavLink>
-          ))}
-        </ul>
-
-        {/* Icons */}
-        <div ref={iconsRef} className='flex items-center gap-5 sm:gap-6'>
-
-          {location.pathname === '/collection' && (
-            <button
-              onClick={() => setShowSearch(true)}
-              className={`w-8 h-8 flex items-center justify-center rounded-full ${isHome && !scrolled ? 'hover:bg-white/10' : 'hover:bg-ivory-dark'}`}
-            >
-              <img src={assets.search_icon} className={`w-4 ${iconFilter}`} alt='' />
-            </button>
-          )}
-
-          {/* Profile */}
-          <div className='relative' onMouseEnter={token ? openDropdown : undefined} onMouseLeave={token ? closeDropdown : undefined}>
-            <button
-              onClick={() => token ? setProfileDropdown(!profileDropdown) : navigate('/login')}
-              className={`w-8 h-8 flex items-center justify-center rounded-full ${isHome && !scrolled ? 'hover:bg-white/10' : 'hover:bg-ivory-dark'}`}
-            >
-              <img src={assets.profile_icon} className={`w-4 ${iconFilter}`} alt='' />
-            </button>
-
-            {token && profileDropdown && (
-              <div className='absolute right-0 top-full mt-2 z-50' onMouseEnter={openDropdown} onMouseLeave={closeDropdown}>
-                <div className='flex flex-col w-40 py-2 bg-charcoal text-ivory rounded-sm shadow-xl text-xs'>
-                  <p className='px-5 py-2.5 hover:bg-charcoal-mid uppercase cursor-pointer'>My Profile</p>
-                  <p onClick={() => navigate('/orders')} className='px-5 py-2.5 hover:bg-charcoal-mid uppercase cursor-pointer'>Orders</p>
-                  <div className='h-px bg-charcoal-mid mx-4 my-1'></div>
-                  <p onClick={logout} className='px-5 py-2.5 hover:bg-charcoal-mid text-gold uppercase cursor-pointer'>Logout</p>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Cart */}
-          <Link to='/cart' className='relative w-8 h-8 flex items-center justify-center rounded-full hover:bg-ivory-dark'>
-            <img src={assets.cart_icon} className={`w-4 ${iconFilter}`} alt='' />
-            {getCartCount() > 0 && (
-              <span className='absolute -right-0.5 -bottom-0.5 w-4 text-center leading-4 bg-gold text-ivory rounded-full text-[9px]'>
-                {getCartCount()}
-              </span>
-            )}
+      <div className="fixed inset-x-0 bottom-4 sm:bottom-6 z-50 flex justify-center pointer-events-none">
+        <nav
+            ref={navRef}
+            aria-label="Primary"
+            style={{ viewTransitionName: 'site-nav' }}
+            className="pointer-events-auto flex items-center gap-1 sm:gap-2 max-w-[calc(100vw-1.5rem)] rounded-full bg-charcoal/95 border border-white/10 shadow-2xl px-2 py-2 jost"
+        >
+          <Link
+              to="/"
+              viewTransition
+              aria-label="Forever home"
+              className="hidden sm:flex w-9 h-9 rounded-full bg-gold items-center justify-center mr-1"
+          >
+            <span className="playfair text-charcoal text-sm font-bold">F</span>
           </Link>
 
-          {/* Menu */}
-          <button onClick={() => setVisible(true)} className='w-8 h-8 flex items-center justify-center sm:hidden'>
-            <img src={assets.menu_icon} className={`w-4 ${iconFilter}`} alt='' />
-          </button>
-        </div>
-      </div>
+          <ul className="flex items-center gap-0.5 sm:gap-1">
+            {LINKS.map(({ label, to }) => (
+                <li key={to}>
+                  <NavLink
+                      to={to}
+                      end
+                      viewTransition
+                      className={({ isActive }) =>
+                          `relative block px-2.5 sm:px-4 py-2 rounded-full text-[10px] sm:text-[11px] uppercase tracking-[0.14em] sm:tracking-[0.2em] font-medium transition-colors ${
+                              isActive ? 'bg-white/12 text-white' : 'text-white/60 hover:text-white'
+                          }`
+                      }
+                  >
+                    {({ isActive }) => (
+                        <>
+                          {label}
+                          {isActive && (
+                              <span className="absolute left-1/2 -bottom-0.5 w-1 h-1 -translate-x-1/2 rounded-full bg-gold" />
+                          )}
+                        </>
+                    )}
+                  </NavLink>
+                </li>
+            ))}
+          </ul>
 
-      {/* Mobile */}
-      <div className={`sm:hidden fixed inset-0 bg-charcoal z-60 transition-transform duration-300
-        ${visible ? 'translate-x-0' : 'translate-x-full'}`}>
-        <div className='flex flex-col text-ivory h-full'>
+          <span className="w-px h-5 bg-white/15 mx-0.5 sm:mx-1" />
 
-          <div onClick={() => setVisible(false)} className='flex items-center gap-4 p-5 border-b border-charcoal-mid'>
-            <p className='text-xs uppercase text-gold'>Close</p>
+          <div className="flex items-center">
+            {location.pathname === '/collection' && (
+                <button onClick={() => setShowSearch(true)} aria-label="Search" className={iconBtn}>
+                  <img src={assets.search_icon} className={iconImg} alt="" />
+                </button>
+            )}
+
+            <div
+                className="relative"
+                onMouseEnter={token ? openDropdown : undefined}
+                onMouseLeave={token ? closeDropdown : undefined}
+            >
+              <button
+                  aria-label="Account"
+                  onClick={() => (token ? setProfileDropdown(!profileDropdown) : navigate('/login'))}
+                  className={iconBtn}
+              >
+                <img src={assets.profile_icon} className={iconImg} alt="" />
+              </button>
+
+              {token && profileDropdown && (
+                  <div
+                      className="absolute right-0 bottom-full pb-3"
+                      onMouseEnter={openDropdown}
+                      onMouseLeave={closeDropdown}
+                  >
+                    <div className="flex flex-col w-40 py-2 bg-charcoal text-ivory rounded-md shadow-xl text-xs border border-white/10">
+                      <p className="px-5 py-2.5 hover:bg-charcoal-mid uppercase cursor-pointer">My Profile</p>
+                      <p onClick={() => navigate('/orders')} className="px-5 py-2.5 hover:bg-charcoal-mid uppercase cursor-pointer">
+                        Orders
+                      </p>
+                      <div className="h-px bg-charcoal-mid mx-4 my-1" />
+                      <p onClick={logout} className="px-5 py-2.5 hover:bg-charcoal-mid text-gold uppercase cursor-pointer">
+                        Logout
+                      </p>
+                    </div>
+                  </div>
+              )}
+            </div>
+
+            <Link to="/cart" viewTransition aria-label="Cart" className={iconBtn}>
+              <img src={assets.cart_icon} className={iconImg} alt="" />
+              {getCartCount() > 0 && (
+                  <span className="absolute right-0 bottom-0 min-w-4 h-4 px-1 text-center leading-4 bg-gold text-charcoal rounded-full text-[9px] font-semibold">
+                {getCartCount()}
+              </span>
+              )}
+            </Link>
           </div>
-
-          {['/', '/collection', '/about', '/contact'].map((path, i) => (
-            <NavLink key={path} onClick={() => setVisible(false)}
-              className='py-5 pl-8 border-b border-charcoal-mid uppercase text-xs tracking-[0.3em] hover:text-gold'
-              to={path}>
-              {['Home', 'Collection', 'About', 'Contact'][i]}
-            </NavLink>
-          ))}
-        </div>
+        </nav>
       </div>
-    </>
   )
 }
 

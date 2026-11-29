@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useRef, useState } from 'react'
 import { ShopContext } from '../context/Shop'
-import ProductItem from './ProductItem'
+import { MorphCard } from './ProductMorph'
+import { useProductMorph } from '../hooks/useProductMorph'
 import Title from './Title'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -9,6 +10,7 @@ gsap.registerPlugin(ScrollTrigger)
 
 const LatestCollection = () => {
     const { products } = useContext(ShopContext)
+    const { open, activeId, panelNode } = useProductMorph()
     const [latestProducts, setLatestProducts] = useState([])
 
     const sectionRef = useRef(null)
@@ -299,7 +301,7 @@ const LatestCollection = () => {
                                 New
                             </span>
                         )}
-                        <ProductItem id={item._id} image={item.image} name={item.name} price={item.price} />
+                        <MorphCard item={item} hidden={activeId === item._id} onOpen={open} />
                     </div>
                 ))}
             </div>
@@ -313,6 +315,8 @@ const LatestCollection = () => {
                     View All
                 </button>
             </div>
+
+            {panelNode}
         </div>
     )
 }
