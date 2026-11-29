@@ -161,3 +161,72 @@ input[type=number]::-webkit-outer-spin-button {
   -webkit-appearance: none;
   margin: 0;
 }
+
+/* Window transition: the new page opens from a strip at the bottom while the old page grows past and dims. */
+:root {
+  --vt-duration: 1s;
+  --vt-ease: cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+::view-transition-group(root) {
+  animation-duration: var(--vt-duration);
+  animation-timing-function: var(--vt-ease);
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--vt-duration);
+  animation-timing-function: var(--vt-ease);
+  animation-fill-mode: both;
+  mix-blend-mode: normal;
+  transform-origin: 50% 100%;
+}
+
+::view-transition-old(root) {
+  animation-name: vt-old-out;
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  animation-name: vt-new-in;
+  z-index: 2;
+}
+
+@keyframes vt-old-out {
+  from { transform: scale(1); filter: brightness(1); }
+  to { transform: scale(1.18); filter: brightness(0.5); }
+}
+
+@keyframes vt-new-in {
+  from { clip-path: inset(90% 5% 0 5% round 20px); transform: scale(1.12); }
+  to { clip-path: inset(0 0 0 0 round 0); transform: scale(1); }
+}
+
+/* Fixed UI keeps its own layer so it neither grows with the old page nor fades. */
+::view-transition-group(site-nav),
+::view-transition-group(chat-fab) {
+  animation: none;
+  z-index: 3;
+}
+
+::view-transition-old(site-nav),
+::view-transition-old(chat-fab) {
+  display: none;
+}
+
+::view-transition-new(site-nav),
+::view-transition-new(chat-fab) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

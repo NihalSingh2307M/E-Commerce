@@ -15,7 +15,6 @@ import Navbar       from './components/Navbar'
 import Footer       from './components/Footer'
 import Search       from './components/Search'
 import ScrollTop    from './components/ScrollTop'
-import PageTransition  from './components/PageTransition'
 import PageLoader      from './components/PageLoader'
 import ScrollProgress  from './components/ScrollProgress'
 import Chatbot         from './components/Chatbot'
@@ -42,31 +41,30 @@ const App = () => {
   }
 
   return (
-    <>
-      <CinematicCursor />
-      {/* Loader overlay — always mounted, never conditionally removed */}
-      <PageLoader loaderRef={loaderRef} onComplete={handleLoaderComplete} />
+      <>
+        <CinematicCursor />
+        {/* Loader overlay — always mounted, never conditionally removed */}
+        <PageLoader loaderRef={loaderRef} onComplete={handleLoaderComplete} />
 
-      {/* id="ui-shell" → CSS in index.html hides it before JS even runs */}
-      <div
-        id="ui-shell"
-        ref={uiRef}
-        className="px-4 sm:px-[5vw] md:px-[7vw] lg:px-[9vw] bg-[#F9F6F0] min-h-screen"
-      >
-        <ScrollProgress />
-        <ToastContainer
-          toastClassName="jost text-sm"
-          position="top-right"
-          autoClose={3000}
-          hideProgressBar={false}
-          closeOnClick
-          pauseOnHover
-          draggable
-        />
-        <Navbar />
-        <Search />
-        <ScrollTop />
-        <PageTransition>
+        {/* id="ui-shell" → CSS in index.html hides it before JS even runs */}
+        <div
+            id="ui-shell"
+            ref={uiRef}
+            className="px-4 sm:px-[5vw] md:px-[7vw] lg:px-[9vw] pb-28 bg-[#F9F6F0] min-h-screen"
+        >
+          <ScrollProgress />
+          <ToastContainer
+              toastClassName="jost text-sm"
+              position="top-right"
+              autoClose={3000}
+              hideProgressBar={false}
+              closeOnClick
+              pauseOnHover
+              draggable
+          />
+          <Navbar />
+          <Search />
+          <ScrollTop />
           <Routes>
             <Route path='/'                   element={<Home />}       />
             <Route path='/home'               element={<Home />}       />
@@ -80,13 +78,12 @@ const App = () => {
             <Route path='/orders'             element={<Order />}      />
             <Route path='/verify'             element={<Verify />}     />
           </Routes>
-        </PageTransition>
-        <Footer />
-      </div>
+          <Footer />
+        </div>
 
-      {/* Chatbot — fixed positioned, outside layout flow */}
-      <Chatbot />
-    </>
+        {/* Chatbot — fixed positioned, outside layout flow */}
+        <Chatbot />
+      </>
   )
 }
 
