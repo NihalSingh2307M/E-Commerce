@@ -1,8 +1,9 @@
 import React, { useContext, useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { ShopContext } from '../context/Shop';
-import { assets } from '../assets/frontend_assets/assets';
 import RelatableProducts from '../components/RelatableProducts';
+import StarRating from '../components/StarRating';
+import ProductReviews from '../components/ProductReviews';
 
 const Product = () => {
   const { productId } = useParams();
@@ -50,11 +51,10 @@ const Product = () => {
           <h1 className='playfair font-medium text-2xl sm:text-3xl text-[#1C1C1C] leading-tight mb-3'>{productData.name}</h1>
 
           <div className='flex items-center gap-1.5 mb-4'>
-            {[1,2,3,4].map(i => (
-              <img key={i} src={assets.star_icon} alt='' className='w-3.5' />
-            ))}
-            <img src={assets.star_dull_icon} alt='' className='w-3.5 opacity-40' />
-            <p className='jost text-xs text-[#6B6560] ml-1 font-light'>(122 reviews)</p>
+            <StarRating value={productData.ratingAvg || 0} size={14} />
+            <p className='jost text-xs text-[#6B6560] ml-1 font-light'>
+              {productData.ratingCount ? `(${productData.ratingCount} review${productData.ratingCount === 1 ? '' : 's'})` : '(No reviews yet)'}
+            </p>
           </div>
 
           <p className='playfair text-3xl sm:text-4xl font-medium text-[#1C1C1C] mb-5'>{currency}{productData.price}</p>
@@ -97,6 +97,8 @@ const Product = () => {
           </div>
         </div>
       </div>
+
+      <ProductReviews key={productData._id} productId={productData._id} />
 
       {/* Pass name + description so RelatableProducts can do semantic vector search */}
       <RelatableProducts
