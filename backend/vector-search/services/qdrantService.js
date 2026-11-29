@@ -6,6 +6,11 @@ const QDRANT_API_KEY     = process.env.QDRANT_API_KEY;
 const COLLECTION_NAME    = process.env.QDRANT_COLLECTION_NAME || 'products';
 const VECTOR_DIM         = 384;
 const EMBEDDING_MODEL    = 'Xenova/all-MiniLM-L6-v2';
+const HF_TOKEN           = process.env.HF_TOKEN;
+const HF_MODEL           = 'sentence-transformers/all-MiniLM-L6-v2';
+const HF_URL             = `https://router.huggingface.co/hf-inference/models/${HF_MODEL}/pipeline/feature-extraction`;
+const HF_RETRIES         = 3;
+const LOCAL_CACHE_DIR    = process.env.TRANSFORMERS_CACHE || (process.env.VERCEL ? '/tmp/transformers-cache' : undefined);
 
 const PAYLOAD_INDEXES = [['category', 'keyword'], ['subCategory', 'keyword'], ['bestseller', 'bool']];
 
@@ -45,12 +50,39 @@ async function ensureCollection() {
 
 async function getEmbedder() {
     if (_embedder) return _embedder;
-    const { pipeline } = await import('@xenova/transformers');
+    const { pipeline, env } = await import('@xenova/transformers');
+    if (LOCAL_CACHE_DIR) env.cacheDir = LOCAL_CACHE_DIR;
     _embedder = await pipeline('feature-extraction', EMBEDDING_MODEL);
     return _embedder;
 }
 
+async function embedRemote(text) {
+    let lastError;
+    for (let attempt = 1; attempt <= HF_RETRIES; attempt++) {
+        const res = await fetch(HF_URL, {
+            method: 'POST',
+            headers: {
+                Authorization: `Bearer ${HF_TOKEN}`,
+                'Content-Type': 'application/json',
+                'x-wait-for-model': 'true',
+            },
+            body: JSON.stringify({ inputs: text }),
+        });
+        if (res.ok) {
+            const data = await res.json();
+            const vector = Array.isArray(data[0]) ? data[0] : data;
+            if (vector.length !== VECTOR_DIM) throw new Error(`Unexpected embedding size ${vector.length}`);
+            return vector;
+        }
+        lastError = new Error(`HF embedding failed: ${res.status} ${await res.text()}`);
+        if (res.status < 500 && res.status !== 429) break;
+        await new Promise((r) => setTimeout(r, attempt * 500));
+    }
+    throw lastError;
+}
+
 export async function embed(text) {
+    if (HF_TOKEN) return embedRemote(text);
     const embedder = await getEmbedder();
     const output   = await embedder(text, { pooling: 'mean', normalize: true });
     return Array.from(output.data);
