@@ -19,3 +19,6 @@ build/
 
 # misc
 .DS_Store
+.idea/
+results.json
+results.html
