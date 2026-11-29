@@ -1,6 +1,8 @@
 import { v2 as cloudinary } from 'cloudinary'
 import productModel from "../models/productModel.js"
 import connectDB from "../config/mongodb.js";
+import reviewModel from "../models/reviewModel.js";
+import { onProductReviewsRemoved } from '../vector-search/services/reviewSearchHooks.js'
 import { onProductAdded, onProductRemoved } from '../vector-search/services/productSearchHooks.js'
 
 // function for add product
@@ -67,6 +69,8 @@ const removeProduct = async (req, res) => {
     try {
         await connectDB();
         await productModel.findByIdAndDelete(req.body.id)
+        await reviewModel.deleteMany({ productId: req.body.id })
+        onProductReviewsRemoved(req.body.id).catch(err => console.warn('[search] review cleanup failed:', err.message))
 
         onProductRemoved(req.body.id).catch(err => console.warn('[search] remove failed:', err.message))
 

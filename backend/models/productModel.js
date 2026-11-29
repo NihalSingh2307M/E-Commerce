@@ -10,6 +10,8 @@ const productSchema = new mongoose.Schema(
         subCategory: { type: String, required: true },
         sizes: { type: Array, required: true },
         bestseller: { type: Boolean },
+        ratingAvg: { type: Number, default: 0 },
+        ratingCount: { type: Number, default: 0 },
         date: { type: Number, required: true },
     })
 
