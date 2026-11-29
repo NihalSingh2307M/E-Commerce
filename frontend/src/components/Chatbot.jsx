@@ -38,6 +38,11 @@ const ProductCard = ({ product }) => {
                 <p className="jost text-[11px] text-gold mt-0.5 tracking-wider">
                     ${product.price}
                 </p>
+                {product.ratingCount > 0 && (
+                    <p className="jost text-[10px] text-[#6B6560] mt-0.5 tracking-wide">
+                        ★ {product.ratingAvg} ({product.ratingCount})
+                    </p>
+                )}
                 <p className="jost text-[9px] text-[#A89880] tracking-[0.15em] uppercase mt-0.5">
                     {product.subCategory}
                 </p>
